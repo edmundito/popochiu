@@ -18,11 +18,11 @@ enum InputDevice {
 	JOYPAD,
 }
 
-const InputActions = preload("res://addons/popochiu/engine/others/input_actions.gd")
+const _InputActions = preload("res://addons/popochiu/engine/others/input_actions.gd")
 # Stick deflection treated as full speed, so worn sticks that never reach 1.0 still go full speed.
-const MAX_DEFLECTION := 0.9
+const _MAX_DEFLECTION := 0.9
 # Viewport pixels within which a mouse motion is considered the echo of our own warp.
-const WARP_ECHO_TOLERANCE := 1.0
+const _WARP_ECHO_TOLERANCE := 1.0
 
 ## The device that last moved the cursor or clicked. Read-only.
 var active_device: InputDevice : get = get_active_device, set = _set_active_device_read_only
@@ -59,16 +59,16 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	cursor_speed = PopochiuUtils.e.settings.joypad_cursor_speed
 	_has_cursor_actions = _has_actions([
-		InputActions.CURSOR_LEFT,
-		InputActions.CURSOR_RIGHT,
-		InputActions.CURSOR_UP,
-		InputActions.CURSOR_DOWN,
+		_InputActions.CURSOR_LEFT,
+		_InputActions.CURSOR_RIGHT,
+		_InputActions.CURSOR_UP,
+		_InputActions.CURSOR_DOWN,
 	])
 	_has_walk_actions = _has_actions([
-		InputActions.WALK_LEFT,
-		InputActions.WALK_RIGHT,
-		InputActions.WALK_UP,
-		InputActions.WALK_DOWN,
+		_InputActions.WALK_LEFT,
+		_InputActions.WALK_RIGHT,
+		_InputActions.WALK_UP,
+		_InputActions.WALK_DOWN,
 	])
 	_map_axis_actions()
 
@@ -135,10 +135,10 @@ func _set_cursor_position(target: Vector2) -> void:
 
 func _move_cursor(delta: float) -> void:
 	var stick := _get_stick_vector(
-		InputActions.CURSOR_LEFT,
-		InputActions.CURSOR_RIGHT,
-		InputActions.CURSOR_UP,
-		InputActions.CURSOR_DOWN
+		_InputActions.CURSOR_LEFT,
+		_InputActions.CURSOR_RIGHT,
+		_InputActions.CURSOR_UP,
+		_InputActions.CURSOR_DOWN
 	)
 	if stick == Vector2.ZERO:
 		return
@@ -163,7 +163,7 @@ func _ensure_cursor_position() -> void:
 
 
 func _on_mouse_motion(event: InputEventMouseMotion) -> void:
-	if event.position.distance_to(_last_warp_position) <= WARP_ECHO_TOLERANCE:
+	if event.position.distance_to(_last_warp_position) <= _WARP_ECHO_TOLERANCE:
 		return
 
 	_last_warp_position = Vector2.INF
@@ -173,11 +173,11 @@ func _on_mouse_motion(event: InputEventMouseMotion) -> void:
 
 
 func _get_mouse_button_index(event: InputEventJoypadButton) -> MouseButton:
-	if event.is_action(InputActions.INTERACT):
+	if event.is_action(_InputActions.INTERACT):
 		return MOUSE_BUTTON_LEFT
-	if event.is_action(InputActions.LOOK):
+	if event.is_action(_InputActions.LOOK):
 		return MOUSE_BUTTON_RIGHT
-	if event.is_action(InputActions.MIDDLE_CLICK):
+	if event.is_action(_InputActions.MIDDLE_CLICK):
 		return MOUSE_BUTTON_MIDDLE
 
 	return MOUSE_BUTTON_NONE
@@ -218,10 +218,10 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 
 func _walk_player() -> void:
 	var stick := _get_stick_vector(
-		InputActions.WALK_LEFT,
-		InputActions.WALK_RIGHT,
-		InputActions.WALK_UP,
-		InputActions.WALK_DOWN
+		_InputActions.WALK_LEFT,
+		_InputActions.WALK_RIGHT,
+		_InputActions.WALK_UP,
+		_InputActions.WALK_DOWN
 	)
 
 	if PopochiuUtils.r.current != _walk_room:
@@ -263,14 +263,14 @@ func _stop_walking_character() -> void:
 
 func _map_axis_actions() -> void:
 	for action_name: String in [
-		InputActions.CURSOR_LEFT,
-		InputActions.CURSOR_RIGHT,
-		InputActions.CURSOR_UP,
-		InputActions.CURSOR_DOWN,
-		InputActions.WALK_LEFT,
-		InputActions.WALK_RIGHT,
-		InputActions.WALK_UP,
-		InputActions.WALK_DOWN,
+		_InputActions.CURSOR_LEFT,
+		_InputActions.CURSOR_RIGHT,
+		_InputActions.CURSOR_UP,
+		_InputActions.CURSOR_DOWN,
+		_InputActions.WALK_LEFT,
+		_InputActions.WALK_RIGHT,
+		_InputActions.WALK_UP,
+		_InputActions.WALK_DOWN,
 	]:
 		if not InputMap.has_action(action_name):
 			continue
@@ -324,7 +324,7 @@ func _has_actions(action_names: Array[String]) -> bool:
 # Maps stick [param magnitude] (0..1) to a speed factor (0..1) with an exponential curve: precise at
 # small deflections, fast at large ones. A [param curve] of 0 or less is linear.
 static func _get_cursor_response(magnitude: float, curve: float) -> float:
-	var normalized := clampf(magnitude / MAX_DEFLECTION, 0.0, 1.0)
+	var normalized := clampf(magnitude / _MAX_DEFLECTION, 0.0, 1.0)
 	if curve <= 0.0:
 		return normalized
 

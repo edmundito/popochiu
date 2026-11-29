@@ -76,14 +76,14 @@ const STANDARD_TALK_ANIMATION = "talk"
 ## clicks. See #521.
 const BLOCKING_REGION_PULLBACK = 2.0
 # Seconds of walking ahead of the character a direction walk targets. Longer than
-# RETARGET_INTERVAL_MSEC so the path never runs out while the direction is held.
-const LOOKAHEAD_TIME := 0.15
-# Milliseconds between re-paths of a direction walk; also re-paths on turns over RETARGET_ANGLE.
-const RETARGET_INTERVAL_MSEC := 100
+# _RETARGET_INTERVAL_MSEC so the path never runs out while the direction is held.
+const _LOOKAHEAD_TIME := 0.15
+# Milliseconds between re-paths of a direction walk; also re-paths on turns over _RETARGET_ANGLE.
+const _RETARGET_INTERVAL_MSEC := 100
 # 20 degrees.
-const RETARGET_ANGLE := PI / 9.0
+const _RETARGET_ANGLE := PI / 9.0
 # Pixels below which a direction walk would not move the character (e.g. pushing into a wall).
-const DIRECTION_MIN_STEP := 1.0
+const _DIRECTION_MIN_STEP := 1.0
 
 # Who started the current walk, so direction walks yield to clicks and scripts.
 enum _WalkSource { NONE, DIRECTION, OTHER }
@@ -605,14 +605,14 @@ func walk_direction(direction: Vector2) -> void:
 		return
 
 	var target := get_buffered_position() + (
-		direction.normalized() * current_walk_speed * LOOKAHEAD_TIME
+		direction.normalized() * current_walk_speed * _LOOKAHEAD_TIME
 	)
 	if _walk_source == _WalkSource.NONE:
 		_start_direction_walk(direction, target)
 		return
 
-	var is_retarget_due := Time.get_ticks_msec() - _last_retarget_msec >= RETARGET_INTERVAL_MSEC
-	if is_retarget_due or absf(direction.angle_to(_last_walk_direction)) > RETARGET_ANGLE:
+	var is_retarget_due := Time.get_ticks_msec() - _last_retarget_msec >= _RETARGET_INTERVAL_MSEC
+	if is_retarget_due or absf(direction.angle_to(_last_walk_direction)) > _RETARGET_ANGLE:
 		_retarget_direction_walk(direction, target)
 
 
@@ -2100,7 +2100,7 @@ func _start_direction_walk(direction: Vector2, target: Vector2) -> void:
 	_update_navigation_path(self, get_buffered_position(), target)
 	var is_stuck := (
 		_navigation_path.is_empty()
-		or _navigation_path[-1].distance_to(get_buffered_position()) < DIRECTION_MIN_STEP
+		or _navigation_path[-1].distance_to(get_buffered_position()) < _DIRECTION_MIN_STEP
 	)
 	_navigation_path.clear()
 	_pending_blocking_region = null
