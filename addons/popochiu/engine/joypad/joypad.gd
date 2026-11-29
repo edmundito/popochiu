@@ -44,6 +44,13 @@ var _walking_character: PopochiuCharacter = null
 var _walk_room: PopochiuRoom = null
 # Set on room change so the player stays idle in the new room until the stick is released.
 var _is_waiting_walk_release := false
+# Per device, the strength of each stick action. Kept per device so a device whose axes rest
+# deflected (wheel, pedals, HOTAS) cannot drive the game: an action counts only after its device
+# reported it at rest once.
+var _stick_strengths := {}
+var _armed_stick_actions := {}
+# Maps each JoyAxis to the stick actions bound to it.
+var _axis_actions := {}
 
 
 #region Godot ######################################################################################
@@ -63,6 +70,7 @@ func _ready() -> void:
 		InputActions.WALK_UP,
 		InputActions.WALK_DOWN,
 	])
+	_map_axis_actions()
 
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	for device in Input.get_connected_joypads():
@@ -82,7 +90,7 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventJoypadMotion:
-		_last_joypad_device = event.device
+		_on_joypad_motion(event)
 		return
 
 	if not event is InputEventJoypadButton:
@@ -126,7 +134,7 @@ func _set_cursor_position(target: Vector2) -> void:
 
 
 func _move_cursor(delta: float) -> void:
-	var stick := Input.get_vector(
+	var stick := _get_stick_vector(
 		InputActions.CURSOR_LEFT,
 		InputActions.CURSOR_RIGHT,
 		InputActions.CURSOR_UP,
@@ -187,6 +195,8 @@ func _send_mouse_button(button_index: MouseButton, pressed: bool) -> void:
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
 	if not connected:
 		_device_multipliers.erase(device)
+		_stick_strengths.erase(device)
+		_armed_stick_actions.erase(device)
 		if device == _last_joypad_device:
 			_stop_walking_character()
 		return
@@ -207,7 +217,7 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 
 
 func _walk_player() -> void:
-	var stick := Input.get_vector(
+	var stick := _get_stick_vector(
 		InputActions.WALK_LEFT,
 		InputActions.WALK_RIGHT,
 		InputActions.WALK_UP,
@@ -249,6 +259,50 @@ func _stop_walking_character() -> void:
 	if is_instance_valid(_walking_character):
 		_walking_character.walk_direction(Vector2.ZERO)
 	_walking_character = null
+
+
+func _map_axis_actions() -> void:
+	for action_name: String in [
+		InputActions.CURSOR_LEFT,
+		InputActions.CURSOR_RIGHT,
+		InputActions.CURSOR_UP,
+		InputActions.CURSOR_DOWN,
+		InputActions.WALK_LEFT,
+		InputActions.WALK_RIGHT,
+		InputActions.WALK_UP,
+		InputActions.WALK_DOWN,
+	]:
+		if not InputMap.has_action(action_name):
+			continue
+
+		for event in InputMap.action_get_events(action_name):
+			if event is InputEventJoypadMotion:
+				_axis_actions.get_or_add(event.axis, []).append(action_name)
+
+
+func _on_joypad_motion(event: InputEventJoypadMotion) -> void:
+	var strengths: Dictionary = _stick_strengths.get_or_add(event.device, {})
+	var armed: Dictionary = _armed_stick_actions.get_or_add(event.device, {})
+	for action_name: String in _axis_actions.get(event.axis, []):
+		var strength := 0.0
+		if event.is_action(action_name):
+			strength = event.get_action_strength(action_name)
+		if is_zero_approx(strength):
+			armed[action_name] = true
+		strengths[action_name] = strength if armed.has(action_name) else 0.0
+
+		if strengths[action_name] > 0.0:
+			_last_joypad_device = event.device
+
+
+func _get_stick_vector(left: String, right: String, up: String, down: String) -> Vector2:
+	var vector := Vector2.ZERO
+	for strengths: Dictionary in _stick_strengths.values():
+		vector += Vector2(
+			strengths.get(right, 0.0) - strengths.get(left, 0.0),
+			strengths.get(down, 0.0) - strengths.get(up, 0.0)
+		)
+	return vector.limit_length(1.0)
 
 
 # Projects migrated without the joypad actions would otherwise flood the output with errors.
