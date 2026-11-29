@@ -59,7 +59,7 @@ Popochiu adheres to the [official GDScript style guide](https://docs.godotengine
 
 ## Migration awareness
 
-When modifying Popochiu objects or their properties, check whether version migration logic in `addons/popochiu/editor/migration/` needs updating. Introductions of changes to Popochiu objects that require updates in the `game` folder must be accompanied by the corresponding migration.
+When modifying Popochiu objects or their properties, check whether version migration logic in `addons/popochiu/migration/` needs updating. Introductions of changes to Popochiu objects that require updates in the `game` folder must be accompanied by the corresponding migration.
 
 ## Git workflow
 

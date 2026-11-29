@@ -1,0 +1,83 @@
+---
+weight: 3044
+---
+
+# Joypad Support
+
+Popochiu games can be played with a joypad on Windows, macOS, Linux and Steam Deck. Every GUI template works unchanged: the joypad moves the same cursor the mouse does and clicks where it points.
+
+## Controls
+
+| Input | Action | Input Map action |
+|---|---|---|
+| Right stick | Moves the cursor | `popochiu-cursor-left/right/up/down` |
+| Left stick | Walks the player-controlled character | `popochiu-walk-left/right/up/down` |
+| A | Left click | `popochiu-interact` |
+| B | Right click | `popochiu-look` |
+| X | Middle click | `popochiu-middle-click` |
+| Start | Skip | `popochiu-skip` |
+
+Buttons are positional. On Nintendo controllers the same buttons are labelled **B**, **A** and **Y**.
+
+To remap a control, edit its action in **Project Settings > Input Map**. Popochiu never overwrites events you add there.
+
+The cursor moves slowly and precisely with a slight tilt and speeds up exponentially as the stick tilts further. Moving the mouse takes over from the joypad at any time, and the cursor continues from wherever the mouse left it.
+
+## Walking with the left stick
+
+The character walks through the room's walkable areas and slides along their edges. Characters with `ignore_walkable_areas` enabled move freely.
+
+Clicks and scripted walks take priority. If the player clicks somewhere, or a script calls `walk()`, while the stick is held, the character follows that walk and ignores the stick until it is released. The stick is also ignored during cutscenes, dialogs, while the GUI is blocked, and when the character's `can_move` is off. After a room change, the stick has to be released before it walks again.
+
+Followers react once per stick walk, as they do for clicks.
+
+## Settings
+
+Find these in **Project Settings > Popochiu > Joypad**.
+
+| Setting | Default | Description |
+|---|---|---|
+| Enabled | `true` | Turns joypad support on. When off, Popochiu ignores joypads entirely. |
+| Cursor Speed | `1.0` | Viewport widths per second the cursor travels at full right stick tilt. |
+| Cursor Response Curve | `2.5` | How much slower small tilts are than large ones. `0` is linear. |
+| Device Speed Multipliers | `{"Joy-Con": 0.6, "Nintendo": 0.6}` | Cursor speed multiplier per controller. |
+
+### Device speed multipliers
+
+Some controllers have shorter or less precise sticks, so the cursor feels too fast on them. Each key in **Device Speed Multipliers** is matched, case-insensitively, against the controller's name. The first key found in the name wins. Controllers that match no key use `1.0`.
+
+Controller names depend on the operating system and drivers. Popochiu prints each controller's name to the Output panel when it connects, e.g. `Joypad 0 connected: Nintendo Switch Joy-Con (L/R) (cursor speed x0.6)`. Use that name to pick a key.
+
+!!! note
+    Steam Input may present any controller as a virtual Xbox controller, so its real name never reaches the game. In that case, multipliers keyed on the real name do not apply.
+
+## Changing settings at runtime
+
+Popochiu creates a `PopochiuJoypad` node when joypad support is enabled. Access it with `PopochiuUtils.joypad`, which is `null` when joypad support is disabled.
+
+```gdscript
+# E.g. from an in-game settings slider.
+func _on_cursor_speed_slider_value_changed(value: float) -> void:
+	PopochiuUtils.joypad.cursor_speed = value
+
+
+# Show button prompts only to joypad players.
+func _process(_delta: float) -> void:
+	$ButtonPrompts.visible = (
+		PopochiuUtils.joypad.active_device == PopochiuJoypad.InputDevice.JOYPAD
+	)
+```
+
+`active_device` is read-only. It changes to `JOYPAD` when the joypad moves the cursor or clicks, and back to `MOUSE` when the mouse moves.
+
+To make the player walk in a direction from your own code, call `walk_direction()` on the character every frame while the direction is held, and with `Vector2.ZERO` to stop:
+
+```gdscript
+C.player.walk_direction(Vector2.LEFT)
+```
+
+## Limitations
+
+- The D-pad does not navigate GUI buttons yet. Use the cursor.
+- Console builds are not supported.
+- Projects created before joypad support get the joypad bindings through the Popochiu migration offered when the project is opened in the editor.
