@@ -13,6 +13,8 @@ const CURSOR_UP := 'popochiu-cursor-up'
 const CURSOR_DOWN := 'popochiu-cursor-down'
 # Lower than Godot's 0.5 default so small stick deflections still give precise cursor control.
 const STICK_DEADZONE := 0.2
+# InputEvent device matching every connected joypad, not only the first one.
+const ALL_DEVICES := -1
 const ACTIONS := [
 	{
 		name = INTERACT,
@@ -84,10 +86,12 @@ static func build_events(action: Dictionary) -> Array[InputEvent]:
 
 	if action.has("joy_button"):
 		var joy_button := InputEventJoypadButton.new()
+		joy_button.device = ALL_DEVICES
 		joy_button.button_index = action.joy_button
 		events.append(joy_button)
 	elif action.has("joy_axis"):
 		var joy_motion := InputEventJoypadMotion.new()
+		joy_motion.device = ALL_DEVICES
 		joy_motion.axis = action.joy_axis
 		joy_motion.axis_value = action.joy_axis_value
 		events.append(joy_motion)

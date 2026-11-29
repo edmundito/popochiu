@@ -46,6 +46,7 @@ func _add_joypad_events_to_existing_actions() -> Completion:
 			continue
 
 		var joypad_event := InputEventJoypadButton.new()
+		joypad_event.device = InputActions.ALL_DEVICES
 		joypad_event.button_index = action.joy_button
 		events.append(joypad_event)
 		setting.events = events
