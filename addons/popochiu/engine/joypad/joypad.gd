@@ -38,6 +38,12 @@ var _last_warp_position := Vector2.INF
 var _last_joypad_device := 0
 var _device_multipliers := {}
 var _has_cursor_actions := false
+var _has_walk_actions := false
+# The character the left stick is walking, so releasing the stick stops it exactly once.
+var _walking_character: PopochiuCharacter = null
+var _walk_room: PopochiuRoom = null
+# Set on room change so the player stays idle in the new room until the stick is released.
+var _is_waiting_walk_release := false
 
 
 #region Godot ######################################################################################
@@ -51,6 +57,12 @@ func _ready() -> void:
 		InputActions.CURSOR_UP,
 		InputActions.CURSOR_DOWN,
 	])
+	_has_walk_actions = _has_actions([
+		InputActions.WALK_LEFT,
+		InputActions.WALK_RIGHT,
+		InputActions.WALK_UP,
+		InputActions.WALK_DOWN,
+	])
 
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	for device in Input.get_connected_joypads():
@@ -58,28 +70,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not _has_cursor_actions:
-		return
-
-	var stick := Input.get_vector(
-		InputActions.CURSOR_LEFT,
-		InputActions.CURSOR_RIGHT,
-		InputActions.CURSOR_UP,
-		InputActions.CURSOR_DOWN
-	)
-	if stick == Vector2.ZERO:
-		return
-
-	_ensure_cursor_position()
-	_active_device = InputDevice.JOYPAD
-	_set_cursor_position(_cursor_position + _get_cursor_displacement(
-		stick,
-		PopochiuUtils.e.settings.joypad_cursor_response_curve,
-		cursor_speed,
-		get_viewport().get_visible_rect().size.x,
-		_device_multipliers.get(_last_joypad_device, 1.0),
-		delta
-	))
+	if _has_walk_actions:
+		_walk_player()
+	if _has_cursor_actions:
+		_move_cursor(delta)
 
 
 func _input(event: InputEvent) -> void:
@@ -131,6 +125,28 @@ func _set_cursor_position(target: Vector2) -> void:
 	get_viewport().warp_mouse(_cursor_position)
 
 
+func _move_cursor(delta: float) -> void:
+	var stick := Input.get_vector(
+		InputActions.CURSOR_LEFT,
+		InputActions.CURSOR_RIGHT,
+		InputActions.CURSOR_UP,
+		InputActions.CURSOR_DOWN
+	)
+	if stick == Vector2.ZERO:
+		return
+
+	_ensure_cursor_position()
+	_active_device = InputDevice.JOYPAD
+	_set_cursor_position(_cursor_position + _get_cursor_displacement(
+		stick,
+		PopochiuUtils.e.settings.joypad_cursor_response_curve,
+		cursor_speed,
+		get_viewport().get_visible_rect().size.x,
+		_device_multipliers.get(_last_joypad_device, 1.0),
+		delta
+	))
+
+
 func _ensure_cursor_position() -> void:
 	if _has_cursor_position:
 		return
@@ -171,6 +187,8 @@ func _send_mouse_button(button_index: MouseButton, pressed: bool) -> void:
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
 	if not connected:
 		_device_multipliers.erase(device)
+		if device == _last_joypad_device:
+			_stop_walking_character()
 		return
 
 	# Godot also reports pads that were already connected when the game started.
@@ -188,6 +206,51 @@ func _on_joy_connection_changed(device: int, connected: bool) -> void:
 	)
 
 
+func _walk_player() -> void:
+	var stick := Input.get_vector(
+		InputActions.WALK_LEFT,
+		InputActions.WALK_RIGHT,
+		InputActions.WALK_UP,
+		InputActions.WALK_DOWN
+	)
+
+	if PopochiuUtils.r.current != _walk_room:
+		_walk_room = PopochiuUtils.r.current
+		_is_waiting_walk_release = stick != Vector2.ZERO
+		_stop_walking_character()
+
+	if _is_waiting_walk_release:
+		_is_waiting_walk_release = stick != Vector2.ZERO
+		return
+
+	var player: PopochiuCharacter = PopochiuUtils.c.player
+	if stick == Vector2.ZERO or not _can_walk(player):
+		_stop_walking_character()
+		return
+
+	_walking_character = player
+	player.walk_direction(stick)
+
+
+func _can_walk(player: PopochiuCharacter) -> bool:
+	return (
+		is_instance_valid(player)
+		and is_instance_valid(PopochiuUtils.r.current)
+		and PopochiuUtils.r.current.is_ancestor_of(player)
+		and player.can_move
+		and not get_tree().paused
+		and not PopochiuUtils.g.is_blocked
+		and not PopochiuUtils.e.playing_queue
+		and not PopochiuUtils.d.current_dialog
+	)
+
+
+func _stop_walking_character() -> void:
+	if is_instance_valid(_walking_character):
+		_walking_character.walk_direction(Vector2.ZERO)
+	_walking_character = null
+
+
 # Projects migrated without the joypad actions would otherwise flood the output with errors.
 func _has_actions(action_names: Array[String]) -> bool:
 	var missing := action_names.filter(
@@ -197,7 +260,7 @@ func _has_actions(action_names: Array[String]) -> bool:
 		return true
 
 	PopochiuUtils.print_warning(
-		"Joypad stick disabled. Missing input actions: %s. Run Popochiu migrations." % [
+		"Joypad input disabled. Missing input actions: %s. Run Popochiu migrations." % [
 			", ".join(missing)
 		]
 	)
