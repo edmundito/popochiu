@@ -2095,11 +2095,17 @@ func _set_walk_source() -> void:
 
 
 func _start_direction_walk(direction: Vector2, target: Vector2) -> void:
-	var path := PopochiuUtils.r.current.get_navigation_path(
-		get_buffered_position(), target, ignore_walkable_areas, ignore_obstacles
+	# Uses the real path, trimmed at blocking regions, because starting a walk that goes nowhere
+	# would emit the walk signals (and blocked_by_region) every frame.
+	_update_navigation_path(self, get_buffered_position(), target)
+	var is_stuck := (
+		_navigation_path.is_empty()
+		or _navigation_path[-1].distance_to(get_buffered_position()) < DIRECTION_MIN_STEP
 	)
-	# Starting would emit the walk signals for a walk that goes nowhere, every frame.
-	if path.is_empty() or path[-1].distance_to(get_buffered_position()) < DIRECTION_MIN_STEP:
+	_navigation_path.clear()
+	_pending_blocking_region = null
+	set_physics_process(false)
+	if is_stuck:
 		return
 
 	_last_walk_direction = direction
