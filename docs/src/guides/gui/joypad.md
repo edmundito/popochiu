@@ -37,7 +37,7 @@ Find these in **Project Settings > Popochiu > Joypad**.
 
 | Setting | Default | Description |
 |---|---|---|
-| Enabled | `true` | Turns joypad support on. When off, Popochiu ignores joypads entirely. |
+| Enabled | `true` | Turns joypad support on. When off, sticks and A/B/X do nothing. Start still skips, since `popochiu-skip` is a regular Input Map action. |
 | Cursor Speed | `1.0` | Viewport widths per second the cursor travels at full right stick tilt. |
 | Cursor Response Curve | `2.5` | How much slower small tilts are than large ones. `0` is linear. |
 | Device Speed Multipliers | `{"Joy-Con": 0.6, "Nintendo": 0.6}` | Cursor speed multiplier per controller. |
