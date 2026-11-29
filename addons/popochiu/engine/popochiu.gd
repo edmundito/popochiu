@@ -162,6 +162,11 @@ func _ready() -> void:
 	$TransitionsLayer.add_child(PopochiuUtils.t.tl)
 	add_child(am)
 	
+	if settings.joypad_enabled:
+		var joypad := PopochiuJoypad.new()
+		joypad.name = "Joypad"
+		add_child(joypad)
+	
 	# Load the Player-controlled Character (PC)
 	PopochiuCharactersHelper.define_player()
 	

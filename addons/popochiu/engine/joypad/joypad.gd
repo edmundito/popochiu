@@ -1,0 +1,244 @@
+# @popochiu-docs-category game-user-interface
+class_name PopochiuJoypad
+extends Node
+## Lets players control the game with a joypad.
+##
+## The right stick moves the cursor, the left stick walks the player-controlled character, and the
+## face buttons click at the cursor: [b]A[/b] is a left click, [b]B[/b] a right click and [b]X[/b]
+## a middle click. Buttons are positional, so on Nintendo controllers they are labelled
+## [b]B[/b], [b]A[/b] and [b]Y[/b].[br][br]
+## Popochiu creates this node when [b]Project Settings > Popochiu > Joypad > Enabled[/b] is on.
+## Access it from game scripts with [code]PopochiuUtils.joypad[/code].
+
+## The device that last moved the cursor or clicked.
+enum InputDevice {
+	## A mouse, touchpad or touchscreen.
+	MOUSE,
+	## A joypad.
+	JOYPAD,
+}
+
+const InputActions = preload("res://addons/popochiu/engine/others/input_actions.gd")
+# Stick deflection treated as full speed, so worn sticks that never reach 1.0 still go full speed.
+const MAX_DEFLECTION := 0.9
+# Viewport pixels within which a mouse motion is considered the echo of our own warp.
+const WARP_ECHO_TOLERANCE := 1.0
+
+## The device that last moved the cursor or clicked. Read-only.
+var active_device: InputDevice : get = get_active_device, set = _set_active_device_read_only
+## Viewport widths per second the cursor travels at full right stick deflection. Starts with the
+## value of [b]Project Settings > Popochiu > Joypad > Cursor Speed[/b]; change it at runtime to
+## override it (e.g. from an in-game settings slider).
+var cursor_speed := 1.0
+
+var _active_device := InputDevice.MOUSE
+var _cursor_position := Vector2.ZERO
+var _has_cursor_position := false
+var _last_warp_position := Vector2.INF
+var _last_joypad_device := 0
+var _device_multipliers := {}
+var _has_cursor_actions := false
+
+
+#region Godot ######################################################################################
+func _ready() -> void:
+	# Menus and popups may pause the tree; the cursor must still move there.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	cursor_speed = PopochiuUtils.e.settings.joypad_cursor_speed
+	_has_cursor_actions = _has_actions([
+		InputActions.CURSOR_LEFT,
+		InputActions.CURSOR_RIGHT,
+		InputActions.CURSOR_UP,
+		InputActions.CURSOR_DOWN,
+	])
+
+	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	for device in Input.get_connected_joypads():
+		_on_joy_connection_changed(device, true)
+
+
+func _process(delta: float) -> void:
+	if not _has_cursor_actions:
+		return
+
+	var stick := Input.get_vector(
+		InputActions.CURSOR_LEFT,
+		InputActions.CURSOR_RIGHT,
+		InputActions.CURSOR_UP,
+		InputActions.CURSOR_DOWN
+	)
+	if stick == Vector2.ZERO:
+		return
+
+	_ensure_cursor_position()
+	_active_device = InputDevice.JOYPAD
+	_set_cursor_position(_cursor_position + _get_cursor_displacement(
+		stick,
+		PopochiuUtils.e.settings.joypad_cursor_response_curve,
+		cursor_speed,
+		get_viewport().get_visible_rect().size.x,
+		_device_multipliers.get(_last_joypad_device, 1.0),
+		delta
+	))
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_on_mouse_motion(event)
+		return
+
+	if event is InputEventJoypadMotion:
+		_last_joypad_device = event.device
+		return
+
+	if not event is InputEventJoypadButton:
+		return
+
+	_last_joypad_device = event.device
+	var button_index := _get_mouse_button_index(event)
+	if button_index == MOUSE_BUTTON_NONE:
+		return
+
+	_ensure_cursor_position()
+	_active_device = InputDevice.JOYPAD
+	get_viewport().set_input_as_handled()
+	# Mouse events parsed while Godot dispatches this joypad event never reach clickables.
+	_send_mouse_button.call_deferred(button_index, event.pressed)
+
+
+#endregion
+
+#region SetGet #####################################################################################
+func get_active_device() -> InputDevice:
+	return _active_device
+
+
+# Only this node knows which device is in control, so writes from outside are refused.
+func _set_active_device_read_only(_value: InputDevice) -> void:
+	PopochiuUtils.print_warning("PopochiuJoypad.active_device is read-only.")
+
+
+#endregion
+
+#region Private ####################################################################################
+# The single place where the cursor moves. Warping the OS pointer keeps every mouse-based check in
+# Popochiu (hover, click-to-walk, cursor sprite) working unchanged.
+func _set_cursor_position(target: Vector2) -> void:
+	var rect := get_viewport().get_visible_rect()
+	_cursor_position = target.clamp(rect.position, rect.end)
+	_has_cursor_position = true
+	_last_warp_position = _cursor_position
+	get_viewport().warp_mouse(_cursor_position)
+
+
+func _ensure_cursor_position() -> void:
+	if _has_cursor_position:
+		return
+
+	_set_cursor_position(get_viewport().get_visible_rect().get_center())
+
+
+func _on_mouse_motion(event: InputEventMouseMotion) -> void:
+	if event.position.distance_to(_last_warp_position) <= WARP_ECHO_TOLERANCE:
+		return
+
+	_last_warp_position = Vector2.INF
+	_cursor_position = event.position
+	_has_cursor_position = true
+	_active_device = InputDevice.MOUSE
+
+
+func _get_mouse_button_index(event: InputEventJoypadButton) -> MouseButton:
+	if event.is_action(InputActions.INTERACT):
+		return MOUSE_BUTTON_LEFT
+	if event.is_action(InputActions.LOOK):
+		return MOUSE_BUTTON_RIGHT
+	if event.is_action(InputActions.MIDDLE_CLICK):
+		return MOUSE_BUTTON_MIDDLE
+
+	return MOUSE_BUTTON_NONE
+
+
+func _send_mouse_button(button_index: MouseButton, pressed: bool) -> void:
+	var button := InputEventMouseButton.new()
+	button.button_index = button_index
+	button.pressed = pressed
+	button.position = get_viewport().get_screen_transform() * _cursor_position
+	button.global_position = button.position
+	Input.parse_input_event(button)
+
+
+func _on_joy_connection_changed(device: int, connected: bool) -> void:
+	if not connected:
+		_device_multipliers.erase(device)
+		return
+
+	# Godot also reports pads that were already connected when the game started.
+	if _device_multipliers.has(device):
+		return
+
+	var joy_name := Input.get_joy_name(device)
+	_device_multipliers[device] = _get_device_speed_multiplier(
+		joy_name, PopochiuUtils.e.settings.joypad_device_speed_multipliers
+	)
+	PopochiuUtils.print_normal(
+		"Joypad %d connected: %s (cursor speed x%s)" % [
+			device, joy_name, _device_multipliers[device]
+		]
+	)
+
+
+# Projects migrated without the joypad actions would otherwise flood the output with errors.
+func _has_actions(action_names: Array[String]) -> bool:
+	var missing := action_names.filter(
+		func(action_name: String) -> bool: return not InputMap.has_action(action_name)
+	)
+	if missing.is_empty():
+		return true
+
+	PopochiuUtils.print_warning(
+		"Joypad stick disabled. Missing input actions: %s. Run Popochiu migrations." % [
+			", ".join(missing)
+		]
+	)
+	return false
+
+
+# Maps stick [param magnitude] (0..1) to a speed factor (0..1) with an exponential curve: precise at
+# small deflections, fast at large ones. A [param curve] of 0 or less is linear.
+static func _get_cursor_response(magnitude: float, curve: float) -> float:
+	var normalized := clampf(magnitude / MAX_DEFLECTION, 0.0, 1.0)
+	if curve <= 0.0:
+		return normalized
+
+	return (exp(curve * normalized) - 1.0) / (exp(curve) - 1.0)
+
+
+# Returns the multiplier of the first key in [param multipliers] found in [param joy_name]
+# (case-insensitive), or 1.0 when none matches. Compensates controllers with less precise sticks.
+static func _get_device_speed_multiplier(joy_name: String, multipliers: Dictionary) -> float:
+	for key: String in multipliers:
+		if joy_name.containsn(key):
+			return multipliers[key]
+
+	return 1.0
+
+
+# Returns how far the cursor moves this frame for [param stick]. [param speed] is in viewport
+# widths per second at full deflection, so the feel is the same at any resolution.
+static func _get_cursor_displacement(
+	stick: Vector2,
+	curve: float,
+	speed: float,
+	viewport_width: float,
+	multiplier: float,
+	delta: float
+) -> Vector2:
+	if stick == Vector2.ZERO:
+		return Vector2.ZERO
+
+	var response := _get_cursor_response(stick.length(), curve)
+	return stick.normalized() * response * speed * viewport_width * multiplier * delta
+
+
+#endregion
