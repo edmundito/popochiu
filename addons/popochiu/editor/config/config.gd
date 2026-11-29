@@ -60,6 +60,15 @@ const SOUND_EFFECT_PREFIXES = "popochiu/audio/sound_effect_prefixes"
 const VOICE_PREFIXES = "popochiu/audio/voice_prefixes"
 const UI_PREFIXES = "popochiu/audio/ui_prefixes"
 
+# ---- Joypad --------------------------------------------------------------------------------------
+const JOYPAD_ENABLED = "popochiu/joypad/enabled"
+# Viewport widths per second the cursor travels at full right stick deflection.
+const JOYPAD_CURSOR_SPEED = "popochiu/joypad/cursor_speed"
+# Steepness of the exponential stick response: precise at small deflection, fast at full.
+const JOYPAD_CURSOR_RESPONSE_CURVE = "popochiu/joypad/cursor_response_curve"
+# Speed factor per controller, keyed by a case-insensitive substring of its joypad name.
+const JOYPAD_DEVICE_SPEED_MULTIPLIERS = "popochiu/joypad/device_speed_multipliers"
+
 # ---- DEV -----------------------------------------------------------------------------------------
 const DEV_USE_ADDON_TEMPLATE = "popochiu/dev/use_addon_template"
 
@@ -113,6 +122,10 @@ static var defaults := {
 	SOUND_EFFECT_PREFIXES: "sfx,",
 	VOICE_PREFIXES: "vo,",
 	UI_PREFIXES: "ui,",
+	JOYPAD_ENABLED: true,
+	JOYPAD_CURSOR_SPEED: 1.0,
+	JOYPAD_CURSOR_RESPONSE_CURVE: 2.5,
+	JOYPAD_DEVICE_SPEED_MULTIPLIERS: {"Joy-Con": 0.6, "Nintendo": 0.6},
 	DEV_USE_ADDON_TEMPLATE: false,
 	AUTOTRACE_ALPHA_THRESHOLD: 0.1,
 	AUTOTRACE_APPROXIMATION: 1,
@@ -214,6 +227,14 @@ static func initialize_project_settings() -> void:
 	_initialize_project_setting(SOUND_EFFECT_PREFIXES, TYPE_STRING)
 	_initialize_project_setting(VOICE_PREFIXES, TYPE_STRING)
 	_initialize_project_setting(UI_PREFIXES, TYPE_STRING)
+
+	# ---- Joypad ----------------------------------------------------------------------------------
+	_initialize_project_setting(JOYPAD_ENABLED, TYPE_BOOL)
+	_initialize_project_setting(JOYPAD_CURSOR_SPEED, TYPE_FLOAT, PROPERTY_HINT_RANGE, "0.1,5.0")
+	_initialize_project_setting(
+		JOYPAD_CURSOR_RESPONSE_CURVE, TYPE_FLOAT, PROPERTY_HINT_RANGE, "0.0,5.0"
+	)
+	_initialize_project_setting(JOYPAD_DEVICE_SPEED_MULTIPLIERS, TYPE_DICTIONARY)
 
 	# ---- DEV -------------------------------------------------------------------------------------
 	_initialize_advanced_project_setting(DEV_USE_ADDON_TEMPLATE, TYPE_BOOL)
@@ -382,6 +403,23 @@ static func get_voice_prefixes() -> String:
 
 static func get_ui_prefixes() -> String:
 	return _get_project_setting(UI_PREFIXES)
+
+
+# ---- Joypad --------------------------------------------------------------------------------------
+static func is_joypad_enabled() -> bool:
+	return _get_project_setting(JOYPAD_ENABLED)
+
+
+static func get_joypad_cursor_speed() -> float:
+	return _get_project_setting(JOYPAD_CURSOR_SPEED)
+
+
+static func get_joypad_cursor_response_curve() -> float:
+	return _get_project_setting(JOYPAD_CURSOR_RESPONSE_CURVE)
+
+
+static func get_joypad_device_speed_multipliers() -> Dictionary:
+	return _get_project_setting(JOYPAD_DEVICE_SPEED_MULTIPLIERS)
 
 
 # ---- Translations -------------------------------------------------------------------------------

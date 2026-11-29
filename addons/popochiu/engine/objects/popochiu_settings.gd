@@ -53,6 +53,17 @@ var is_pixel_perfect := false
 ## - [b]Caption[/b]. The texts will appear at the bottom of the game window (as if they were
 ## subtitles).
 var dialog_style := 0
+## If [code]true[/code], players can control the game with a joypad: right stick moves the cursor,
+## left stick walks the player, and face buttons click.
+var joypad_enabled := true
+## Viewport widths per second the cursor travels at full right stick deflection.
+var joypad_cursor_speed := 1.0
+## Steepness of the exponential right stick response. Higher values give more precision at small
+## deflection. [code]0.0[/code] makes the response linear.
+var joypad_cursor_response_curve := 2.5
+## Cursor speed factor per controller, keyed by a case-insensitive substring of
+## [method Input.get_joy_name] (e.g. [code]{"Joy-Con": 0.6}[/code]).
+var joypad_device_speed_multipliers := {}
 ## Setting intended for development of the plugin. It makes the game to use the original files of
 ## the selected template to make testing changes on it easier. This is a workaround while we find
 ## how to make the scenes moved to [code]res://game/gui[/code] inherit from the
@@ -84,6 +95,12 @@ func _init() -> void:
 	# ---- Pixel game ------------------------------------------------------------------------------
 	is_pixel_art_game = PopochiuConfig.is_pixel_art_textures()
 	is_pixel_perfect = PopochiuConfig.is_pixel_perfect()
+	
+	# ---- Joypad ----------------------------------------------------------------------------------
+	joypad_enabled = PopochiuConfig.is_joypad_enabled()
+	joypad_cursor_speed = PopochiuConfig.get_joypad_cursor_speed()
+	joypad_cursor_response_curve = PopochiuConfig.get_joypad_cursor_response_curve()
+	joypad_device_speed_multipliers = PopochiuConfig.get_joypad_device_speed_multipliers()
 	
 	# ---- DEV -------------------------------------------------------------------------------------
 	dev_use_addon_template = PopochiuConfig.is_use_addon_template()
