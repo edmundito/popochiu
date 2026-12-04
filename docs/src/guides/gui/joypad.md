@@ -11,7 +11,7 @@ Popochiu games can be played with a joypad on Windows, macOS, Linux and Steam De
 | Input | Action | Input Map action |
 |---|---|---|
 | Right stick | Moves the cursor | `popochiu-cursor-left/right/up/down` |
-| Left stick | Walks the player-controlled character | `popochiu-walk-left/right/up/down` |
+| Left stick | Walks the player-controlled character (needs Direct Walk) | `popochiu-walk-left/right/up/down` |
 | A | Left click | `popochiu-interact` |
 | B | Right click | `popochiu-look` |
 | X | Middle click | `popochiu-middle-click` |
@@ -24,6 +24,8 @@ To remap a control, edit its action in **Project Settings > Input Map**. Popochi
 The cursor moves slowly and precisely with a slight tilt and speeds up exponentially as the stick tilts further. Moving the mouse takes over from the joypad at any time, and the cursor continues from wherever the mouse left it.
 
 ## Walking with the left stick
+
+Walking with the left stick is off by default. Turn on **Direct Walk** in **Project Settings > Popochiu > Input** to enable it.
 
 The character walks through the room's walkable areas and slides along their edges. Characters with `ignore_walkable_areas` enabled move freely.
 

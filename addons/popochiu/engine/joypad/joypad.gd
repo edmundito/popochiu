@@ -3,10 +3,10 @@ class_name PopochiuJoypad
 extends Node
 ## Lets players control the game with a joypad.
 ##
-## The right stick moves the cursor, the left stick walks the player-controlled character, and the
-## face buttons click at the cursor: [b]A[/b] is a left click, [b]B[/b] a right click and [b]X[/b]
-## a middle click. Buttons are positional, so on Nintendo controllers they are labelled
-## [b]B[/b], [b]A[/b] and [b]Y[/b].[br][br]
+## The right stick moves the cursor, the left stick walks the player-controlled character when
+## [member PopochiuSettings.direct_walk] is on, and the face buttons click at the cursor:
+## [b]A[/b] is a left click, [b]B[/b] a right click and [b]X[/b] a middle click. Buttons are
+## positional, so on Nintendo controllers they are labelled [b]B[/b], [b]A[/b] and [b]Y[/b].[br][br]
 ## Popochiu creates this node when [b]Project Settings > Popochiu > Input > Joypad > Enabled[/b] is
 ## on. Access it from game scripts with [code]PopochiuUtils.joypad[/code].
 
@@ -78,8 +78,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _has_walk_actions:
+	if _has_walk_actions and PopochiuUtils.e.settings.direct_walk:
 		_walk_player()
+	else:
+		# Turning direct walk off at runtime must stop a walk in progress.
+		_stop_walking_character()
 	if _has_cursor_actions:
 		_move_cursor(delta)
 
@@ -239,6 +242,7 @@ func _walk_player() -> void:
 		return
 
 	_walking_character = player
+	_active_device = InputDevice.JOYPAD
 	player.walk_direction(stick)
 
 
