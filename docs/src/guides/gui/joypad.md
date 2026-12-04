@@ -59,6 +59,15 @@ The player character is never a snap target. Change `cursor_snap` from scripts t
 $Hotspots/Door.cursor_snap = PopochiuClickable.CursorSnap.ENABLED
 ```
 
+The object keeps its value when the player leaves and returns to the room.
+
+The project-wide settings can change at runtime too, through `E.settings`. They reset to the Project Settings values on the next launch:
+
+```gdscript
+E.settings.cursor_snap = true
+E.settings.cursor_snap_radius = 32.0
+```
+
 How snapping behaves:
 
 - Only walks driven by the stick snap. Click and scripted walks never do, even while the stick is held.

@@ -234,6 +234,9 @@ func save_characters() -> void:
 func _save_object_state(node: Node2D, ignore: Array, target: Dictionary) -> void:
 	var state := {}
 	PopochiuResources.store_properties(state, node, ignore)
+	# Enum-typed exports are skipped by store_properties, and authors change this one at runtime.
+	if node is PopochiuClickable:
+		state.cursor_snap = node.cursor_snap
 	
 	# Add the PopochiuProp state to the room's props
 	target[node.script_name] = state
