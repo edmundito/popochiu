@@ -53,6 +53,11 @@ var _stick_strengths := {}
 var _armed_stick_actions := {}
 # Maps each JoyAxis to the stick actions bound to it.
 var _axis_actions := {}
+# The object the cursor is snapped to, kept until the player walks away so it is not re-snapped.
+var _snap_target: PopochiuClickable = null
+var _snap_room: PopochiuRoom = null
+# Set when the player moves the cursor away from the snap target with the right stick or mouse.
+var _is_snap_overridden := false
 
 
 #region Godot ######################################################################################
@@ -85,6 +90,7 @@ func _process(delta: float) -> void:
 	else:
 		# Turning direct walk off at runtime must stop a walk in progress.
 		_stop_walking_character()
+	_update_cursor_snap(is_instance_valid(_walking_character))
 	if _has_cursor_actions:
 		_move_cursor(delta)
 
@@ -150,6 +156,7 @@ func _move_cursor(delta: float) -> void:
 
 	_ensure_cursor_position()
 	_active_device = InputDevice.JOYPAD
+	_is_snap_overridden = _snap_target != null
 	_set_cursor_position(_cursor_position + _get_cursor_displacement(
 		stick,
 		PopochiuUtils.e.settings.joypad_cursor_response_curve,
@@ -175,6 +182,7 @@ func _on_mouse_motion(event: InputEventMouseMotion) -> void:
 	_cursor_position = event.position
 	_has_cursor_position = true
 	_active_device = InputDevice.MOUSE
+	_is_snap_overridden = _snap_target != null
 
 
 func _get_mouse_button_index(event: InputEventJoypadButton) -> MouseButton:
@@ -265,6 +273,86 @@ func _stop_walking_character() -> void:
 	if is_instance_valid(_walking_character):
 		_walking_character.walk_direction(Vector2.ZERO)
 	_walking_character = null
+
+
+# Keeps the cursor on the object the player walked up to, so A acts on it without aiming.
+func _update_cursor_snap(is_stick_walking: bool) -> void:
+	var settings: PopochiuSettings = PopochiuUtils.e.settings
+	var player: PopochiuCharacter = PopochiuUtils.c.player
+	if not settings.direct_walk or not is_instance_valid(player):
+		_release_snap_target()
+		return
+
+	if _snap_target != null and (
+		not _is_snap_candidate(_snap_target, player)
+		or _snap_room != PopochiuUtils.r.current
+		or _is_beyond_release(
+			player.global_position,
+			_snap_target.to_global(_snap_target.walk_to_point),
+			settings.cursor_snap_radius
+		)
+	):
+		_release_snap_target()
+
+	if _active_device != InputDevice.JOYPAD:
+		return
+
+	if is_stick_walking:
+		var candidates := _get_snap_candidates(player)
+		var points := PackedVector2Array()
+		for candidate in candidates:
+			points.append(candidate.to_global(candidate.walk_to_point))
+		var nearest := _get_nearest_in_radius(
+			player.global_position, points, settings.cursor_snap_radius
+		)
+		if nearest != -1 and candidates[nearest] != _snap_target:
+			_snap_target = candidates[nearest]
+			_snap_room = PopochiuUtils.r.current
+			_is_snap_overridden = false
+
+	if _snap_target == null or _is_snap_overridden:
+		return
+
+	# Re-applied every frame so the cursor follows the object while the camera scrolls.
+	var target := _get_snap_screen_position(_snap_target)
+	if target.distance_to(_cursor_position) > _WARP_ECHO_TOLERANCE:
+		_set_cursor_position(target)
+
+
+func _get_snap_candidates(player: PopochiuCharacter) -> Array[PopochiuClickable]:
+	var candidates: Array[PopochiuClickable] = []
+	var room: PopochiuRoom = PopochiuUtils.r.current
+	if not is_instance_valid(room):
+		return candidates
+
+	for node: Node in room.get_props() + room.get_hotspots() + room.get_characters():
+		if node is PopochiuClickable and _is_snap_candidate(node, player):
+			candidates.append(node)
+	return candidates
+
+
+func _is_snap_candidate(clickable: PopochiuClickable, player: PopochiuCharacter) -> bool:
+	return (
+		is_instance_valid(clickable)
+		and clickable != player
+		and clickable.is_inside_tree()
+		and clickable.is_enabled()
+		and _is_snap_enabled(clickable.cursor_snap, PopochiuUtils.e.settings.cursor_snap)
+	)
+
+
+func _get_snap_screen_position(clickable: PopochiuClickable) -> Vector2:
+	var global_point := clickable.global_position
+	var polygon := clickable.get_node_or_null(^"InteractionPolygon") as CollisionPolygon2D
+	if polygon:
+		global_point = polygon.to_global(_get_polygon_center(polygon.polygon, Vector2.ZERO))
+	return get_viewport().get_canvas_transform() * global_point
+
+
+func _release_snap_target() -> void:
+	_snap_target = null
+	_snap_room = null
+	_is_snap_overridden = false
 
 
 func _map_axis_actions() -> void:
