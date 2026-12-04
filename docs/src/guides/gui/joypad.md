@@ -61,8 +61,8 @@ $Hotspots/Door.cursor_snap = PopochiuClickable.CursorSnap.ALWAYS
 
 How snapping behaves:
 
-- If several objects are in reach, the nearest wins.
-- Moving the cursor with the right stick or the mouse leaves the object. The cursor does not snap back to it until the player walks away and returns.
+- If several objects are in reach, the nearest wins. Walking closer to another object moves the cursor to it.
+- Moving the cursor with the right stick or the mouse leaves the object. The cursor does not snap back to it, even after snapping to a nearby object, until the player walks away and returns.
 - The object is released once the player is 1.5 times the radius away from its walk-to point, or when it is hidden or made unclickable.
 - While snapped, the cursor follows the object if the camera scrolls.
 

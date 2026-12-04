@@ -58,6 +58,9 @@ var _snap_target: PopochiuClickable = null
 var _snap_room: PopochiuRoom = null
 # Set when the player moves the cursor away from the snap target with the right stick or mouse.
 var _is_snap_overridden := false
+# Objects the player moved the cursor away from. They are skipped until the player walks away from
+# them, so switching to a nearer object and back does not snap to them again.
+var _overridden_snap_targets: Array[PopochiuClickable] = []
 
 
 #region Godot ######################################################################################
@@ -156,7 +159,7 @@ func _move_cursor(delta: float) -> void:
 
 	_ensure_cursor_position()
 	_active_device = InputDevice.JOYPAD
-	_is_snap_overridden = _snap_target != null
+	_override_snap_target()
 	_set_cursor_position(_cursor_position + _get_cursor_displacement(
 		stick,
 		PopochiuUtils.e.settings.joypad_cursor_response_curve,
@@ -182,7 +185,7 @@ func _on_mouse_motion(event: InputEventMouseMotion) -> void:
 	_cursor_position = event.position
 	_has_cursor_position = true
 	_active_device = InputDevice.MOUSE
-	_is_snap_overridden = _snap_target != null
+	_override_snap_target()
 
 
 func _get_mouse_button_index(event: InputEventJoypadButton) -> MouseButton:
@@ -294,6 +297,18 @@ func _update_cursor_snap(is_stick_walking: bool) -> void:
 	):
 		_release_snap_target()
 
+	_overridden_snap_targets = _overridden_snap_targets.filter(
+		func(clickable: PopochiuClickable) -> bool: return (
+			is_instance_valid(clickable)
+			and clickable.is_inside_tree()
+			and not _is_beyond_release(
+				player.global_position,
+				clickable.to_global(clickable.walk_to_point),
+				settings.cursor_snap_radius
+			)
+		)
+	)
+
 	if _active_device != InputDevice.JOYPAD:
 		return
 
@@ -326,7 +341,13 @@ func _get_snap_candidates(player: PopochiuCharacter) -> Array[PopochiuClickable]
 		return candidates
 
 	for node: Node in room.get_props() + room.get_hotspots() + room.get_characters():
-		if node is PopochiuClickable and _is_snap_candidate(node, player):
+		# The current target stays in the running even when overridden, so overriding it does not
+		# hand the cursor to a farther object.
+		if (
+			node is PopochiuClickable
+			and _is_snap_candidate(node, player)
+			and (node == _snap_target or not node in _overridden_snap_targets)
+		):
 			candidates.append(node)
 	return candidates
 
@@ -347,6 +368,15 @@ func _get_snap_screen_position(clickable: PopochiuClickable) -> Vector2:
 	if polygon:
 		global_point = polygon.to_global(_get_polygon_center(polygon.polygon, Vector2.ZERO))
 	return get_viewport().get_canvas_transform() * global_point
+
+
+func _override_snap_target() -> void:
+	if _snap_target == null:
+		return
+
+	_is_snap_overridden = true
+	if not _snap_target in _overridden_snap_targets:
+		_overridden_snap_targets.append(_snap_target)
 
 
 func _release_snap_target() -> void:
