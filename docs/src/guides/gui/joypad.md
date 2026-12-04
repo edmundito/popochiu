@@ -61,6 +61,7 @@ $Hotspots/Door.cursor_snap = PopochiuClickable.CursorSnap.ALWAYS
 
 How snapping behaves:
 
+- Only walks driven by the stick snap. Click and scripted walks never do, even while the stick is held.
 - If several objects are in reach, the nearest wins. Walking closer to another object moves the cursor to it.
 - Moving the cursor with the right stick or the mouse leaves the object. The cursor does not snap back to it, even after snapping to a nearby object, until the player walks away and returns.
 - The object is released once the player is 1.5 times the radius away from its walk-to point, or when it is hidden or made unclickable.
@@ -121,6 +122,8 @@ To make the player walk in a direction from your own code, call `walk_direction(
 ```gdscript
 C.player.walk_direction(Vector2.LEFT)
 ```
+
+`is_walking_by_direction()` returns `true` while `walk_direction()` is driving the walk, and `false` once a click or scripted walk takes over.
 
 ## Limitations
 

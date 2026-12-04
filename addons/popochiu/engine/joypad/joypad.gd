@@ -93,7 +93,9 @@ func _process(delta: float) -> void:
 	else:
 		# Turning direct walk off at runtime must stop a walk in progress.
 		_stop_walking_character()
-	_update_cursor_snap(is_instance_valid(_walking_character))
+	_update_cursor_snap(
+		is_instance_valid(_walking_character) and _walking_character.is_walking_by_direction()
+	)
 	if _has_cursor_actions:
 		_move_cursor(delta)
 

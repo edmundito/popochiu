@@ -616,6 +616,12 @@ func walk_direction(direction: Vector2) -> void:
 		_retarget_direction_walk(direction, target)
 
 
+## Returns [code]true[/code] while [method walk_direction] is driving the character's walk, and
+## [code]false[/code] when it is idle or a click or scripted walk is in control.
+func is_walking_by_direction() -> bool:
+	return _walk_source == _WalkSource.DIRECTION
+
+
 ## Makes the character face up and plays idle animation.
 ##
 ## [i]This method is intended to be used inside a [method Popochiu.queue] of instructions.[/i]
