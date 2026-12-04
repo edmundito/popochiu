@@ -53,6 +53,39 @@ var is_pixel_perfect := false
 ## - [b]Caption[/b]. The texts will appear at the bottom of the game window (as if they were
 ## subtitles).
 var dialog_style := 0
+## If [code]true[/code], players walk the player-controlled character by direction (the joypad left
+## stick) as well as by clicking. Off by default. Requires [member joypad_enabled] for now; keyboard
+## walking will use it too.[br]
+## [b]Project Settings > Popochiu > Input > Direct Walk[/b].
+var direct_walk := false
+## If [code]true[/code], the cursor snaps to an object when the player walks up to it with
+## [member direct_walk]. Each object can override this with [member PopochiuClickable.cursor_snap].
+## Off by default.[br]
+## [b]Project Settings > Popochiu > Input > Cursor Snap[/b].
+var cursor_snap := false
+## Distance, in room pixels, between the player and an object's
+## [member PopochiuClickable.walk_to_point] within which the cursor snaps to the object. The
+## cursor is released when the player moves 1.5 times this distance away. Default
+## [code]24.0[/code].[br]
+## [b]Project Settings > Popochiu > Input > Cursor Snap Radius[/b].
+var cursor_snap_radius := 24.0
+## If [code]true[/code], players can use a joypad: the right stick moves the cursor, A/B/X click
+## and Start skips. Walking with the left stick also needs [member direct_walk]. On by default.[br]
+## [b]Project Settings > Popochiu > Input > Joypad > Enabled[/b].
+var joypad_enabled := true
+## Viewport widths per second the cursor travels at full right stick deflection. Default
+## [code]1.0[/code].[br]
+## [b]Project Settings > Popochiu > Input > Joypad > Cursor Speed[/b].
+var joypad_cursor_speed := 1.0
+## Steepness of the exponential right stick response. Higher values give more precision at small
+## deflection. [code]0.0[/code] makes the response linear. Default [code]2.5[/code].[br]
+## [b]Project Settings > Popochiu > Input > Joypad > Cursor Response Curve[/b].
+var joypad_cursor_response_curve := 2.5
+## Cursor speed factor per controller, keyed by a case-insensitive substring of
+## [method Input.get_joy_name] (e.g. [code]{"Joy-Con": 0.6}[/code]). Controllers matching no key
+## use [code]1.0[/code].[br]
+## [b]Project Settings > Popochiu > Input > Joypad > Device Speed Multipliers[/b].
+var joypad_device_speed_multipliers := {}
 ## Setting intended for development of the plugin. It makes the game to use the original files of
 ## the selected template to make testing changes on it easier. This is a workaround while we find
 ## how to make the scenes moved to [code]res://game/gui[/code] inherit from the
@@ -84,6 +117,15 @@ func _init() -> void:
 	# ---- Pixel game ------------------------------------------------------------------------------
 	is_pixel_art_game = PopochiuConfig.is_pixel_art_textures()
 	is_pixel_perfect = PopochiuConfig.is_pixel_perfect()
+	
+	# ---- Input -----------------------------------------------------------------------------------
+	direct_walk = PopochiuConfig.is_direct_walk_enabled()
+	cursor_snap = PopochiuConfig.is_cursor_snap_enabled()
+	cursor_snap_radius = PopochiuConfig.get_cursor_snap_radius()
+	joypad_enabled = PopochiuConfig.is_joypad_enabled()
+	joypad_cursor_speed = PopochiuConfig.get_joypad_cursor_speed()
+	joypad_cursor_response_curve = PopochiuConfig.get_joypad_cursor_response_curve()
+	joypad_device_speed_multipliers = PopochiuConfig.get_joypad_device_speed_multipliers()
 	
 	# ---- DEV -------------------------------------------------------------------------------------
 	dev_use_addon_template = PopochiuConfig.is_use_addon_template()

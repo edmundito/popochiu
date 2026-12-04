@@ -8,6 +8,17 @@ extends Area2D
 ## It handles click detection, hover states, and provides a baseline system for rendering order.
 ## Two [CollisionPolygon2D] nodes are used: one for player interaction and one for scaling.
 
+## Whether the cursor snaps to the object when the player walks up to it with
+## [member PopochiuSettings.direct_walk].
+enum CursorSnap {
+	## Follows [member PopochiuSettings.cursor_snap].
+	PROJECT_DEFAULT,
+	## Snaps, even when [member PopochiuSettings.cursor_snap] is off.
+	ENABLED,
+	## Does not snap, even when [member PopochiuSettings.cursor_snap] is on.
+	DISABLED,
+}
+
 ## Used to allow devs to define the cursor type for the clickable.
 const CURSOR := preload("res://addons/popochiu/engine/cursor/cursor.gd")
 
@@ -23,6 +34,10 @@ const CURSOR := preload("res://addons/popochiu/engine/cursor/cursor.gd")
 @export var walk_to_point := Vector2.ZERO
 ## The [Vector2] position where characters will turn looking at the object.
 @export var look_at_point := Vector2.ZERO
+## Whether the cursor snaps to this object when the player walks within
+## [member PopochiuSettings.cursor_snap_radius] of its [member walk_to_point]. Change it at runtime
+## to turn snapping on or off for this object.
+@export var cursor_snap := CursorSnap.PROJECT_DEFAULT
 ## The cursor to use when the mouse hovers the object.
 @export var cursor: CURSOR.Type = CURSOR.Type.NONE
 ## Whether the object will be rendered always above other objects in the room.
@@ -119,6 +134,17 @@ func _notification(event: int) -> void:
 	if event == NOTIFICATION_EDITOR_PRE_SAVE:
 		interaction_polygon = get_node("InteractionPolygon").polygon
 		interaction_polygon_position = get_node("InteractionPolygon").position
+
+
+# Shows what Project Default resolves to, so authors see whether the object snaps without opening
+# Project Settings.
+func _validate_property(property: Dictionary) -> void:
+	if property.name != "cursor_snap":
+		return
+
+	property.hint_string = "Project Default (%s),Enabled,Disabled" % [
+		"Enabled" if PopochiuConfig.is_cursor_snap_enabled() else "Disabled"
+	]
 
 
 #endregion
