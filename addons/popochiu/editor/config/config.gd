@@ -60,14 +60,20 @@ const SOUND_EFFECT_PREFIXES = "popochiu/audio/sound_effect_prefixes"
 const VOICE_PREFIXES = "popochiu/audio/voice_prefixes"
 const UI_PREFIXES = "popochiu/audio/ui_prefixes"
 
-# ---- Joypad --------------------------------------------------------------------------------------
-const JOYPAD_ENABLED = "popochiu/joypad/enabled"
+# ---- Input ---------------------------------------------------------------------------------------
+# Walk the player-controlled character by direction (left stick), instead of only by clicking.
+const INPUT_DIRECT_WALK = "popochiu/input/direct_walk"
+# Snap the cursor to objects the player walks up to with direct walk.
+const INPUT_CURSOR_SNAP = "popochiu/input/cursor_snap"
+# Room pixels from an object's walk-to point within which the cursor snaps to it.
+const INPUT_CURSOR_SNAP_RADIUS = "popochiu/input/cursor_snap_radius"
+const JOYPAD_ENABLED = "popochiu/input/joypad/enabled"
 # Viewport widths per second the cursor travels at full right stick deflection.
-const JOYPAD_CURSOR_SPEED = "popochiu/joypad/cursor_speed"
+const JOYPAD_CURSOR_SPEED = "popochiu/input/joypad/cursor_speed"
 # Steepness of the exponential stick response: precise at small deflection, fast at full.
-const JOYPAD_CURSOR_RESPONSE_CURVE = "popochiu/joypad/cursor_response_curve"
+const JOYPAD_CURSOR_RESPONSE_CURVE = "popochiu/input/joypad/cursor_response_curve"
 # Speed factor per controller, keyed by a case-insensitive substring of its joypad name.
-const JOYPAD_DEVICE_SPEED_MULTIPLIERS = "popochiu/joypad/device_speed_multipliers"
+const JOYPAD_DEVICE_SPEED_MULTIPLIERS = "popochiu/input/joypad/device_speed_multipliers"
 
 # ---- DEV -----------------------------------------------------------------------------------------
 const DEV_USE_ADDON_TEMPLATE = "popochiu/dev/use_addon_template"
@@ -122,6 +128,9 @@ static var defaults := {
 	SOUND_EFFECT_PREFIXES: "sfx,",
 	VOICE_PREFIXES: "vo,",
 	UI_PREFIXES: "ui,",
+	INPUT_DIRECT_WALK: false,
+	INPUT_CURSOR_SNAP: false,
+	INPUT_CURSOR_SNAP_RADIUS: 24.0,
 	JOYPAD_ENABLED: true,
 	JOYPAD_CURSOR_SPEED: 1.0,
 	JOYPAD_CURSOR_RESPONSE_CURVE: 2.5,
@@ -228,7 +237,12 @@ static func initialize_project_settings() -> void:
 	_initialize_project_setting(VOICE_PREFIXES, TYPE_STRING)
 	_initialize_project_setting(UI_PREFIXES, TYPE_STRING)
 
-	# ---- Joypad ----------------------------------------------------------------------------------
+	# ---- Input -----------------------------------------------------------------------------------
+	_initialize_project_setting(INPUT_DIRECT_WALK, TYPE_BOOL)
+	_initialize_project_setting(INPUT_CURSOR_SNAP, TYPE_BOOL)
+	_initialize_project_setting(
+		INPUT_CURSOR_SNAP_RADIUS, TYPE_FLOAT, PROPERTY_HINT_RANGE, "1,256"
+	)
 	_initialize_project_setting(JOYPAD_ENABLED, TYPE_BOOL)
 	_initialize_project_setting(JOYPAD_CURSOR_SPEED, TYPE_FLOAT, PROPERTY_HINT_RANGE, "0.1,5.0")
 	_initialize_project_setting(
@@ -405,7 +419,19 @@ static func get_ui_prefixes() -> String:
 	return _get_project_setting(UI_PREFIXES)
 
 
-# ---- Joypad --------------------------------------------------------------------------------------
+# ---- Input ---------------------------------------------------------------------------------------
+static func is_direct_walk_enabled() -> bool:
+	return _get_project_setting(INPUT_DIRECT_WALK)
+
+
+static func is_cursor_snap_enabled() -> bool:
+	return _get_project_setting(INPUT_CURSOR_SNAP)
+
+
+static func get_cursor_snap_radius() -> float:
+	return _get_project_setting(INPUT_CURSOR_SNAP_RADIUS)
+
+
 static func is_joypad_enabled() -> bool:
 	return _get_project_setting(JOYPAD_ENABLED)
 

@@ -7,8 +7,8 @@ extends Node
 ## face buttons click at the cursor: [b]A[/b] is a left click, [b]B[/b] a right click and [b]X[/b]
 ## a middle click. Buttons are positional, so on Nintendo controllers they are labelled
 ## [b]B[/b], [b]A[/b] and [b]Y[/b].[br][br]
-## Popochiu creates this node when [b]Project Settings > Popochiu > Joypad > Enabled[/b] is on.
-## Access it from game scripts with [code]PopochiuUtils.joypad[/code].
+## Popochiu creates this node when [b]Project Settings > Popochiu > Input > Joypad > Enabled[/b] is
+## on. Access it from game scripts with [code]PopochiuUtils.joypad[/code].
 
 ## The device that last moved the cursor or clicked.
 enum InputDevice {
@@ -27,8 +27,8 @@ const _WARP_ECHO_TOLERANCE := 1.0
 ## The device that last moved the cursor or clicked. Read-only.
 var active_device: InputDevice : get = get_active_device, set = _set_active_device_read_only
 ## Viewport widths per second the cursor travels at full right stick deflection. Starts with the
-## value of [b]Project Settings > Popochiu > Joypad > Cursor Speed[/b]; change it at runtime to
-## override it (e.g. from an in-game settings slider).
+## value of [b]Project Settings > Popochiu > Input > Joypad > Cursor Speed[/b]; change it at runtime
+## to override it (e.g. from an in-game settings slider).
 var cursor_speed := 1.0
 
 var _active_device := InputDevice.MOUSE

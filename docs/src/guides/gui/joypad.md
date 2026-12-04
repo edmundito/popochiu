@@ -33,14 +33,25 @@ Followers react once per stick walk, as they do for clicks.
 
 ## Settings
 
-Find these in **Project Settings > Popochiu > Joypad**.
+Find these in **Project Settings > Popochiu > Input**.
+
+!!! note
+    Godot does not show descriptions for addon settings in Project Settings. The descriptions are in this table, and in Godot's built-in help: search for `PopochiuSettings`.
 
 | Setting | Default | Description |
 |---|---|---|
-| Enabled | `true` | Turns joypad support on. When off, sticks and A/B/X do nothing. Start still skips, since `popochiu-skip` is a regular Input Map action. |
+| Direct Walk | `false` | Lets players walk the player-controlled character with the left stick, as well as by clicking. |
+| Cursor Snap | `false` | Snaps the cursor to an object when the player walks up to it with Direct Walk. Each object can override it. |
+| Cursor Snap Radius | `24.0` | Distance, in room pixels, from an object's walk-to point within which the cursor snaps to it. |
+
+### Joypad
+
+| Setting | Default | Description |
+|---|---|---|
+| Enabled | `true` | Turns joypad support on: the right stick moves the cursor and A/B/X click. Walking with the left stick also needs Direct Walk. When off, sticks and A/B/X do nothing. Start still skips, since `popochiu-skip` is a regular Input Map action. |
 | Cursor Speed | `1.0` | Viewport widths per second the cursor travels at full right stick tilt. |
 | Cursor Response Curve | `2.5` | How much slower small tilts are than large ones. `0` is linear. |
-| Device Speed Multipliers | `{"Joy-Con": 0.6, "Nintendo": 0.6}` | Cursor speed multiplier per controller. |
+| Device Speed Multipliers | `{"Joy-Con": 0.6, "Nintendo": 0.6}` | Cursor speed multiplier per controller. Controllers matching no key use `1.0`. |
 
 ### Device speed multipliers
 
