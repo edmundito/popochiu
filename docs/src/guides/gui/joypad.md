@@ -33,6 +33,39 @@ Clicks and scripted walks take priority. If the player clicks somewhere, or a sc
 
 Followers react once per stick walk, as they do for clicks.
 
+## Cursor snap
+
+When the player walks up to an object with the left stick, the cursor can jump onto it, so **A** acts on it without aiming with the right stick. Cursor snap needs **Direct Walk** on.
+
+An object is in reach when the player is within **Cursor Snap Radius** of its walk-to point, the same spot clicking the object walks to. The cursor lands on the center of the object's interaction polygon and the object is hovered as if the mouse were over it.
+
+Choose which objects snap with **Cursor Snap** in **Project Settings > Popochiu > Input**, and override it per prop, hotspot or character with its **Cursor Snap** property:
+
+| Value | Snaps |
+|---|---|
+| `PROJECT_DEFAULT` | When the project setting is on. |
+| `ALWAYS` | Always. |
+| `NEVER` | Never. |
+
+For example:
+
+- **Every object:** turn the project setting on.
+- **Only doors and exits:** leave the project setting off and set those hotspots to `ALWAYS`.
+- **Everything except decoration:** turn the project setting on and set decoration to `NEVER`.
+
+The player character is never a snap target. Change `cursor_snap` from scripts to turn snapping on or off for an object at runtime:
+
+```gdscript
+$Hotspots/Door.cursor_snap = PopochiuClickable.CursorSnap.ALWAYS
+```
+
+How snapping behaves:
+
+- If several objects are in reach, the nearest wins.
+- Moving the cursor with the right stick or the mouse leaves the object. The cursor does not snap back to it until the player walks away and returns.
+- The object is released once the player is 1.5 times the radius away from its walk-to point, or when it is hidden or made unclickable.
+- While snapped, the cursor follows the object if the camera scrolls.
+
 ## Settings
 
 Find these in **Project Settings > Popochiu > Input**.
