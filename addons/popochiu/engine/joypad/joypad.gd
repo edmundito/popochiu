@@ -487,9 +487,9 @@ static func _get_cursor_displacement(
 # Resolves an object's [param snap] override against the project-wide [param project_default].
 static func _is_snap_enabled(snap: PopochiuClickable.CursorSnap, project_default: bool) -> bool:
 	match snap:
-		PopochiuClickable.CursorSnap.ALWAYS:
+		PopochiuClickable.CursorSnap.ENABLED:
 			return true
-		PopochiuClickable.CursorSnap.NEVER:
+		PopochiuClickable.CursorSnap.DISABLED:
 			return false
 
 	return project_default

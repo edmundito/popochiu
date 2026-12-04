@@ -43,20 +43,20 @@ Choose which objects snap with **Cursor Snap** in **Project Settings > Popochiu 
 
 | Value | Snaps |
 |---|---|
-| `PROJECT_DEFAULT` | When the project setting is on. |
-| `ALWAYS` | Always. |
-| `NEVER` | Never. |
+| Project Default | When the project setting is on. The inspector shows the current project value, e.g. **Project Default (Disabled)**. |
+| Enabled | Always, even when the project setting is off. |
+| Disabled | Never, even when the project setting is on. |
 
 For example:
 
 - **Every object:** turn the project setting on.
-- **Only doors and exits:** leave the project setting off and set those hotspots to `ALWAYS`.
-- **Everything except decoration:** turn the project setting on and set decoration to `NEVER`.
+- **Only doors and exits:** leave the project setting off and set those hotspots to **Enabled**.
+- **Everything except decoration:** turn the project setting on and set decoration to **Disabled**.
 
 The player character is never a snap target. Change `cursor_snap` from scripts to turn snapping on or off for an object at runtime:
 
 ```gdscript
-$Hotspots/Door.cursor_snap = PopochiuClickable.CursorSnap.ALWAYS
+$Hotspots/Door.cursor_snap = PopochiuClickable.CursorSnap.ENABLED
 ```
 
 How snapping behaves:

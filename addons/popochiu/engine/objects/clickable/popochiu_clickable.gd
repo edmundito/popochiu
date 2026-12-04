@@ -13,10 +13,10 @@ extends Area2D
 enum CursorSnap {
 	## Follows [member PopochiuSettings.cursor_snap].
 	PROJECT_DEFAULT,
-	## Always snaps, even when [member PopochiuSettings.cursor_snap] is off.
-	ALWAYS,
-	## Never snaps, even when [member PopochiuSettings.cursor_snap] is on.
-	NEVER,
+	## Snaps, even when [member PopochiuSettings.cursor_snap] is off.
+	ENABLED,
+	## Does not snap, even when [member PopochiuSettings.cursor_snap] is on.
+	DISABLED,
 }
 
 ## Used to allow devs to define the cursor type for the clickable.
@@ -134,6 +134,17 @@ func _notification(event: int) -> void:
 	if event == NOTIFICATION_EDITOR_PRE_SAVE:
 		interaction_polygon = get_node("InteractionPolygon").polygon
 		interaction_polygon_position = get_node("InteractionPolygon").position
+
+
+# Shows what Project Default resolves to, so authors see whether the object snaps without opening
+# Project Settings.
+func _validate_property(property: Dictionary) -> void:
+	if property.name != "cursor_snap":
+		return
+
+	property.hint_string = "Project Default (%s),Enabled,Disabled" % [
+		"Enabled" if PopochiuConfig.is_cursor_snap_enabled() else "Disabled"
+	]
 
 
 #endregion
