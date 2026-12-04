@@ -23,6 +23,8 @@ const _InputActions = preload("res://addons/popochiu/engine/others/input_actions
 const _MAX_DEFLECTION := 0.9
 # Viewport pixels within which a mouse motion is considered the echo of our own warp.
 const _WARP_ECHO_TOLERANCE := 1.0
+# Snap targets release beyond this many radii, so the cursor does not flicker at the edge.
+const _SNAP_RELEASE_FACTOR := 1.5
 
 ## The device that last moved the cursor or clicked. Read-only.
 var active_device: InputDevice : get = get_active_device, set = _set_active_device_read_only
@@ -360,6 +362,48 @@ static func _get_cursor_displacement(
 
 	var response := _get_cursor_response(stick.length(), curve)
 	return stick.normalized() * response * speed * viewport_width * multiplier * delta
+
+
+# Resolves an object's [param snap] override against the project-wide [param project_default].
+static func _is_snap_enabled(snap: PopochiuClickable.CursorSnap, project_default: bool) -> bool:
+	match snap:
+		PopochiuClickable.CursorSnap.ALWAYS:
+			return true
+		PopochiuClickable.CursorSnap.NEVER:
+			return false
+
+	return project_default
+
+
+# Returns the index of the point nearest to [param origin] within [param radius], or -1. Ties keep
+# the lower index, so the choice is stable between frames.
+static func _get_nearest_in_radius(
+	origin: Vector2, points: PackedVector2Array, radius: float
+) -> int:
+	var nearest := -1
+	var nearest_distance := radius
+	for index in points.size():
+		var distance := origin.distance_to(points[index])
+		if distance < nearest_distance or (nearest == -1 and distance <= radius):
+			nearest = index
+			nearest_distance = distance
+
+	return nearest
+
+
+static func _is_beyond_release(origin: Vector2, point: Vector2, radius: float) -> bool:
+	return origin.distance_to(point) > radius * _SNAP_RELEASE_FACTOR
+
+
+# Vertex average: close enough to the visual center for the convex-ish shapes clickables use.
+static func _get_polygon_center(polygon: PackedVector2Array, fallback: Vector2) -> Vector2:
+	if polygon.is_empty():
+		return fallback
+
+	var sum := Vector2.ZERO
+	for point in polygon:
+		sum += point
+	return sum / polygon.size()
 
 
 #endregion
