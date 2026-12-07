@@ -24,6 +24,8 @@ static var cursor: PopochiuCursor = null:
 	get = get_popochiu_cursor
 static var globals: Node = null:
 	get = get_popochiu_globals
+static var joypad: PopochiuJoypad = null:
+	get = get_popochiu_joypad
 
 ## @deprecated Available in 2.2 - Will be removed in 2.3 alongside the companion proxy functions.
 # Tracks deprecation notices already printed, so a deprecated call in a loop does not flood output.
@@ -256,6 +258,13 @@ static func get_popochiu_globals() -> Node:
 	if not is_instance_valid(globals):
 		globals = e.get_node("/root/Globals")
 	return globals
+
+
+# Returns null when joypad support is disabled in Project Settings.
+static func get_popochiu_joypad() -> PopochiuJoypad:
+	if not is_instance_valid(joypad):
+		joypad = e.get_node_or_null(^"Joypad")
+	return joypad
 
 
 #endregion

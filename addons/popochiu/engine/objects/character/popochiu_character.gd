@@ -75,6 +75,18 @@ const STANDARD_TALK_ANIMATION = "talk"
 ## path. Prevents boundary-precision issues with Geometry2D.is_point_in_polygon() on subsequent
 ## clicks. See #521.
 const BLOCKING_REGION_PULLBACK = 2.0
+# Seconds of walking ahead of the character a direction walk targets. Longer than
+# _RETARGET_INTERVAL_MSEC so the path never runs out while the direction is held.
+const _LOOKAHEAD_TIME := 0.15
+# Milliseconds between re-paths of a direction walk; also re-paths on turns over _RETARGET_ANGLE.
+const _RETARGET_INTERVAL_MSEC := 100
+# 20 degrees.
+const _RETARGET_ANGLE := PI / 9.0
+# Pixels below which a direction walk would not move the character (e.g. pushing into a wall).
+const _DIRECTION_MIN_STEP := 1.0
+
+# Who started the current walk, so direction walks yield to clicks and scripts.
+enum _WalkSource { NONE, DIRECTION, OTHER }
 
 
 ## The [Color] in which the dialogue lines of the character are rendered.
@@ -274,6 +286,12 @@ var _walk_scale_factor: float = 1.0
 # The non-walkable region that caused path trimming on the current walk. Set by
 # _trim_path_at_blocking_regions() and cleared after signals are emitted at movement end.
 var _pending_blocking_region: PopochiuRegion = null
+var _walk_source := _WalkSource.NONE
+# Set when a click or script takes over a direction walk; cleared when the direction is released.
+var _direction_latched_out := false
+var _is_starting_direction_walk := false
+var _last_retarget_msec := 0
+var _last_walk_direction := Vector2.ZERO
 
 @onready var interaction_polygon_node: CollisionPolygon2D = $InteractionPolygon
 @onready var scaling_polygon: CollisionPolygon2D = $ScalingPolygon
@@ -504,6 +522,7 @@ func queue_walk(target_pos: Vector2) -> Callable:
 ## Makes the character walk to [param target_pos], playing its walk animation and flipping
 ## the sprite based on [member flips_when].
 func walk(target_pos: Vector2) -> void:
+	_set_walk_source()
 	var start_position := get_buffered_position()
 
 	is_moving = true
@@ -517,6 +536,7 @@ func walk(target_pos: Vector2) -> void:
 
 	if PopochiuUtils.e.cutscene_skipped:
 		is_moving = false
+		_walk_source = _WalkSource.NONE
 		await get_tree().process_frame
 
 		_set_position_state(target_pos)
@@ -564,6 +584,42 @@ func stop_walking() -> void:
 	stopped_walk.emit()
 
 	await get_tree().process_frame
+
+
+## Walks the character in [param direction] through the room's walkable areas, sliding along their
+## edges. Call it every frame while the direction is held (e.g. from a joypad stick), and with
+## [constant Vector2.ZERO] to stop. [signal movement_started] and [signal started_walk_to] are
+## emitted once per walk, not every frame.[br][br]
+## Clicks and scripted walks take priority: once one starts, [param direction] is ignored until it
+## is [constant Vector2.ZERO] again.
+func walk_direction(direction: Vector2) -> void:
+	if direction == Vector2.ZERO:
+		_direction_latched_out = false
+		if _walk_source == _WalkSource.DIRECTION:
+			_clear_navigation_path()
+		return
+
+	if _walk_source == _WalkSource.OTHER:
+		_direction_latched_out = true
+	if _direction_latched_out or not is_inside_tree() or not PopochiuUtils.r.current:
+		return
+
+	var target := get_buffered_position() + (
+		direction.normalized() * current_walk_speed * _LOOKAHEAD_TIME
+	)
+	if _walk_source == _WalkSource.NONE:
+		_start_direction_walk(direction, target)
+		return
+
+	var is_retarget_due := Time.get_ticks_msec() - _last_retarget_msec >= _RETARGET_INTERVAL_MSEC
+	if is_retarget_due or absf(direction.angle_to(_last_walk_direction)) > _RETARGET_ANGLE:
+		_retarget_direction_walk(direction, target)
+
+
+## Returns [code]true[/code] while [method walk_direction] is driving the character's walk, and
+## [code]false[/code] when it is idle or a click or scripted walk is in control.
+func is_walking_by_direction() -> bool:
+	return _walk_source == _WalkSource.DIRECTION
 
 
 ## Makes the character face up and plays idle animation.
@@ -2024,6 +2080,7 @@ func _first_entry_intersection(p1: Vector2, p2: Vector2, polygon: PackedVector2A
 # Clears the navigation path and stops the physics process.
 # This is called when the character reaches the end of the path or when it is interrupted.
 func _clear_navigation_path() -> void:
+	_walk_source = _WalkSource.NONE
 	_navigation_path.clear()
 	set_physics_process(false)
 	idle()
@@ -2031,6 +2088,47 @@ func _clear_navigation_path() -> void:
 
 	# Reset position tracker so next movement starts fresh.
 	_last_emitted_position = Vector2.INF
+
+
+func _set_walk_source() -> void:
+	if _is_starting_direction_walk:
+		_walk_source = _WalkSource.DIRECTION
+		return
+
+	if _walk_source == _WalkSource.DIRECTION:
+		_direction_latched_out = true
+	_walk_source = _WalkSource.OTHER
+
+
+func _start_direction_walk(direction: Vector2, target: Vector2) -> void:
+	# Uses the real path, trimmed at blocking regions, because starting a walk that goes nowhere
+	# would emit the walk signals (and blocked_by_region) every frame.
+	_update_navigation_path(self, get_buffered_position(), target)
+	var is_stuck := (
+		_navigation_path.is_empty()
+		or _navigation_path[-1].distance_to(get_buffered_position()) < _DIRECTION_MIN_STEP
+	)
+	_navigation_path.clear()
+	_pending_blocking_region = null
+	set_physics_process(false)
+	if is_stuck:
+		return
+
+	_last_walk_direction = direction
+	_last_retarget_msec = Time.get_ticks_msec()
+	_is_starting_direction_walk = true
+	walk(target)
+	_is_starting_direction_walk = false
+
+
+# Re-paths without emitting started_walk_to, so followers and GUIs see one walk, not one per
+# re-path.
+func _retarget_direction_walk(direction: Vector2, target: Vector2) -> void:
+	_last_walk_direction = direction
+	_last_retarget_msec = Time.get_ticks_msec()
+	_update_navigation_path(self, get_buffered_position(), target)
+	if _navigation_path.is_empty():
+		_clear_navigation_path()
 
 
 # Called every time the followed character's position updates during movement.

@@ -138,26 +138,17 @@ func _disable_plugin() -> void:
 
 #region Private ####################################################################################
 func _create_input_actions() -> void:
-	# Register in the Project settings the Inputs for popochiu-interact,
-	# popochiu-look and popochiu-skip. Thanks QuentinCaffeino ;)
+	# Register in the Project settings the Inputs for Popochiu actions (mouse, keyboard and
+	# joypad). Thanks QuentinCaffeino ;)
 	for d in _input_actions.ACTIONS:
 		var setting_name = "input/" + d.name
-		
+
 		if not ProjectSettings.has_setting(setting_name):
-			var event: InputEvent
-			
-			if d.has("button"):
-				event = InputEventMouseButton.new()
-				event.button_index = d.button
-			elif d.has("key"):
-				event = InputEventKey.new()
-				event.keycode = d.key
-			
 			ProjectSettings.set_setting(
 				setting_name,
 				{
 					deadzone = float(d.deadzone if d.has("deadzone") else 0.5),
-					events = [event]
+					events = _input_actions.build_events(d)
 				}
 			)
 
