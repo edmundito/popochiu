@@ -360,8 +360,19 @@ func _is_snap_candidate(clickable: PopochiuClickable, player: PopochiuCharacter)
 		and clickable != player
 		and clickable.is_inside_tree()
 		and clickable.is_enabled()
-		and _is_snap_enabled(clickable.cursor_snap, PopochiuUtils.e.settings.cursor_snap)
+		and _is_snap_enabled(clickable.cursor_snap, _get_snap_project_default(clickable))
 	)
+
+
+func _get_snap_project_default(clickable: PopochiuClickable) -> bool:
+	var settings: PopochiuSettings = PopochiuUtils.e.settings
+	if clickable is PopochiuCharacter:
+		return settings.cursor_snap_characters
+	if clickable is PopochiuHotspot:
+		return settings.cursor_snap_hotspots
+	if clickable is PopochiuProp:
+		return settings.cursor_snap_props
+	return false
 
 
 func _get_snap_screen_position(clickable: PopochiuClickable) -> Vector2:

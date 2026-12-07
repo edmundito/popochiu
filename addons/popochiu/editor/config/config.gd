@@ -63,10 +63,13 @@ const UI_PREFIXES = "popochiu/audio/ui_prefixes"
 # ---- Input ---------------------------------------------------------------------------------------
 # Walk the player-controlled character by direction (left stick), instead of only by clicking.
 const INPUT_DIRECT_WALK = "popochiu/input/direct_walk"
-# Snap the cursor to objects the player walks up to with direct walk.
-const INPUT_CURSOR_SNAP = "popochiu/input/cursor_snap"
+# Snap the cursor to characters, hotspots or props the player walks up to with direct walk. Split
+# by type because which objects deserve snapping depends on the game's style.
+const INPUT_CURSOR_SNAP_CHARACTERS = "popochiu/input/cursor_snap/characters"
+const INPUT_CURSOR_SNAP_HOTSPOTS = "popochiu/input/cursor_snap/hotspots"
+const INPUT_CURSOR_SNAP_PROPS = "popochiu/input/cursor_snap/props"
 # Room pixels from an object's walk-to point within which the cursor snaps to it.
-const INPUT_CURSOR_SNAP_RADIUS = "popochiu/input/cursor_snap_radius"
+const INPUT_CURSOR_SNAP_RADIUS = "popochiu/input/cursor_snap/radius"
 const JOYPAD_ENABLED = "popochiu/input/joypad/enabled"
 # Viewport widths per second the cursor travels at full right stick deflection.
 const JOYPAD_CURSOR_SPEED = "popochiu/input/joypad/cursor_speed"
@@ -129,7 +132,9 @@ static var defaults := {
 	VOICE_PREFIXES: "vo,",
 	UI_PREFIXES: "ui,",
 	INPUT_DIRECT_WALK: false,
-	INPUT_CURSOR_SNAP: false,
+	INPUT_CURSOR_SNAP_CHARACTERS: false,
+	INPUT_CURSOR_SNAP_HOTSPOTS: false,
+	INPUT_CURSOR_SNAP_PROPS: false,
 	INPUT_CURSOR_SNAP_RADIUS: 24.0,
 	JOYPAD_ENABLED: true,
 	JOYPAD_CURSOR_SPEED: 1.0,
@@ -239,7 +244,9 @@ static func initialize_project_settings() -> void:
 
 	# ---- Input -----------------------------------------------------------------------------------
 	_initialize_project_setting(INPUT_DIRECT_WALK, TYPE_BOOL)
-	_initialize_project_setting(INPUT_CURSOR_SNAP, TYPE_BOOL)
+	_initialize_project_setting(INPUT_CURSOR_SNAP_CHARACTERS, TYPE_BOOL)
+	_initialize_project_setting(INPUT_CURSOR_SNAP_HOTSPOTS, TYPE_BOOL)
+	_initialize_project_setting(INPUT_CURSOR_SNAP_PROPS, TYPE_BOOL)
 	_initialize_project_setting(
 		INPUT_CURSOR_SNAP_RADIUS, TYPE_FLOAT, PROPERTY_HINT_RANGE, "1,256"
 	)
@@ -424,8 +431,16 @@ static func is_direct_walk_enabled() -> bool:
 	return _get_project_setting(INPUT_DIRECT_WALK)
 
 
-static func is_cursor_snap_enabled() -> bool:
-	return _get_project_setting(INPUT_CURSOR_SNAP)
+static func is_cursor_snap_characters_enabled() -> bool:
+	return _get_project_setting(INPUT_CURSOR_SNAP_CHARACTERS)
+
+
+static func is_cursor_snap_hotspots_enabled() -> bool:
+	return _get_project_setting(INPUT_CURSOR_SNAP_HOTSPOTS)
+
+
+static func is_cursor_snap_props_enabled() -> bool:
+	return _get_project_setting(INPUT_CURSOR_SNAP_PROPS)
 
 
 static func get_cursor_snap_radius() -> float:

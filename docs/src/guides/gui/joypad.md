@@ -37,21 +37,22 @@ Followers react once per stick walk, as they do for clicks.
 
 When the player walks up to an object with the left stick, the cursor can jump onto it, so **A** acts on it without aiming with the right stick. Cursor snap needs **Direct Walk** on.
 
-An object is in reach when the player is within **Cursor Snap Radius** of its walk-to point, the same spot clicking the object walks to. The cursor lands on the center of the object's interaction polygon and the object is hovered as if the mouse were over it.
+An object is in reach when the player is within **Cursor Snap > Radius** of its walk-to point, the same spot clicking the object walks to. The cursor lands on the center of the object's interaction polygon and the object is hovered as if the mouse were over it.
 
-Choose which objects snap with **Cursor Snap** in **Project Settings > Popochiu > Input**, and override it per prop, hotspot or character with its **Cursor Snap** property:
+Choose which types of object snap with **Characters**, **Hotspots** and **Props** under **Project Settings > Popochiu > Input > Cursor Snap**. Override it per object with its **Cursor Snap** property:
 
 | Value | Snaps |
 |---|---|
-| Project Default | When the project setting is on. The inspector shows the current project value, e.g. **Project Default (Disabled)**. |
+| Project Default | When the project setting for the object's type is on. The inspector shows its current value, e.g. **Project Default (Disabled)**. |
 | Enabled | Always, even when the project setting is off. |
 | Disabled | Never, even when the project setting is on. |
 
 For example:
 
-- **Every object:** turn the project setting on.
-- **Only doors and exits:** leave the project setting off and set those hotspots to **Enabled**.
-- **Everything except decoration:** turn the project setting on and set decoration to **Disabled**.
+- **Every object:** turn on all three.
+- **Exits only:** turn on Hotspots and set decorative hotspots to **Disabled**.
+- **Talk-heavy games:** turn on Characters.
+- **Only doors:** leave all three off and set the door hotspots to **Enabled**.
 
 The player character is never a snap target. Change `cursor_snap` from scripts to turn snapping on or off for an object at runtime:
 
@@ -64,7 +65,7 @@ The object keeps its value when the player leaves and returns to the room.
 The project-wide settings can change at runtime too, through `E.settings`. They reset to the Project Settings values on the next launch:
 
 ```gdscript
-E.settings.cursor_snap = true
+E.settings.cursor_snap_hotspots = true
 E.settings.cursor_snap_radius = 32.0
 ```
 
@@ -86,8 +87,15 @@ Find these in **Project Settings > Popochiu > Input**.
 | Setting | Default | Description |
 |---|---|---|
 | Direct Walk | `false` | Lets players walk the player-controlled character with the left stick, as well as by clicking. |
-| Cursor Snap | `false` | Snaps the cursor to an object when the player walks up to it with Direct Walk. Each object can override it. |
-| Cursor Snap Radius | `24.0` | Distance, in room pixels, from an object's walk-to point within which the cursor snaps to it. |
+
+### Cursor Snap
+
+| Setting | Default | Description |
+|---|---|---|
+| Characters | `false` | Snaps the cursor to a character when the player walks up to it with Direct Walk. Each character can override it. |
+| Hotspots | `false` | Same, for hotspots. |
+| Props | `false` | Same, for props. |
+| Radius | `24.0` | Distance, in room pixels, from an object's walk-to point within which the cursor snaps to it. |
 
 ### Joypad
 
