@@ -25,7 +25,7 @@ The cursor moves slowly and precisely with a slight tilt and speeds up exponenti
 
 ## Walking with the left stick
 
-Walking with the left stick is off by default. Turn on **Direct Walk** in **Project Settings > Popochiu > Input** to enable it.
+Walking with the left stick is off by default. Turn on **Project Settings > Popochiu > Input > Direct Walk > Enabled** to enable it.
 
 The character walks through the room's walkable areas and slides along their edges. Characters with `ignore_walkable_areas` enabled move freely.
 
@@ -37,9 +37,9 @@ Followers react once per stick walk, as they do for clicks.
 
 When the player walks up to an object with the left stick, the cursor can jump onto it, so **A** acts on it without aiming with the right stick. Cursor snap needs **Direct Walk** on.
 
-An object is in reach when the player is within **Cursor Snap > Radius** of its walk-to point, the same spot clicking the object walks to. The cursor lands on the center of the object's interaction polygon and the object is hovered as if the mouse were over it.
+An object is in reach when the player is within the cursor snap **Radius** of its walk-to point, the same spot clicking the object walks to. The cursor lands on the center of the object's interaction polygon and the object is hovered as if the mouse were over it.
 
-Choose which types of object snap with **Characters**, **Hotspots** and **Props** under **Project Settings > Popochiu > Input > Cursor Snap**. Override it per object with its **Cursor Snap** property:
+Choose which types of object snap with **Characters**, **Hotspots** and **Props** under **Project Settings > Popochiu > Input > Direct Walk > Cursor Snap**, next to **Radius**. Override it per object with its **Cursor Snap** property:
 
 | Value | Snaps |
 |---|---|
@@ -84,11 +84,15 @@ Find these in **Project Settings > Popochiu > Input**.
 !!! note
     Godot does not show descriptions for addon settings in Project Settings. The descriptions are in this table, and in Godot's built-in help: search for `PopochiuSettings`.
 
+### Direct Walk
+
 | Setting | Default | Description |
 |---|---|---|
-| Direct Walk | `false` | Lets players walk the player-controlled character with the left stick, as well as by clicking. |
+| Enabled | `false` | Lets players walk the player-controlled character with the left stick, as well as by clicking. |
 
-### Cursor Snap
+#### Cursor Snap
+
+Snapping only happens during direct walks, so these settings have no effect while Direct Walk is off.
 
 | Setting | Default | Description |
 |---|---|---|

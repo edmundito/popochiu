@@ -56,28 +56,28 @@ var dialog_style := 0
 ## If [code]true[/code], players walk the player-controlled character by direction (the joypad left
 ## stick) as well as by clicking. Off by default. Requires [member joypad_enabled] for now; keyboard
 ## walking will use it too.[br]
-## [b]Project Settings > Popochiu > Input > Direct Walk[/b].
+## [b]Project Settings > Popochiu > Input > Direct Walk > Enabled[/b].
 var direct_walk := false
 ## If [code]true[/code], the cursor snaps to a character when the player walks up to it with
 ## [member direct_walk]. Each character can override this with
 ## [member PopochiuClickable.cursor_snap]. Off by default.[br]
-## [b]Project Settings > Popochiu > Input > Cursor Snap > Characters[/b].
+## [b]Project Settings > Popochiu > Input > Direct Walk > Cursor Snap > Characters[/b].
 var cursor_snap_characters := false
 ## If [code]true[/code], the cursor snaps to a hotspot when the player walks up to it with
 ## [member direct_walk]. Each hotspot can override this with
 ## [member PopochiuClickable.cursor_snap]. Off by default.[br]
-## [b]Project Settings > Popochiu > Input > Cursor Snap > Hotspots[/b].
+## [b]Project Settings > Popochiu > Input > Direct Walk > Cursor Snap > Hotspots[/b].
 var cursor_snap_hotspots := false
 ## If [code]true[/code], the cursor snaps to a prop when the player walks up to it with
 ## [member direct_walk]. Each prop can override this with [member PopochiuClickable.cursor_snap].
 ## Off by default.[br]
-## [b]Project Settings > Popochiu > Input > Cursor Snap > Props[/b].
+## [b]Project Settings > Popochiu > Input > Direct Walk > Cursor Snap > Props[/b].
 var cursor_snap_props := false
 ## Distance, in room pixels, between the player and an object's
 ## [member PopochiuClickable.walk_to_point] within which the cursor snaps to the object. The
 ## cursor is released when the player moves 1.5 times this distance away. Default
 ## [code]24.0[/code].[br]
-## [b]Project Settings > Popochiu > Input > Cursor Snap > Radius[/b].
+## [b]Project Settings > Popochiu > Input > Direct Walk > Cursor Snap > Radius[/b].
 var cursor_snap_radius := 24.0
 ## If [code]true[/code], players can use a joypad: the right stick moves the cursor, A/B/X click
 ## and Start skips. Walking with the left stick also needs [member direct_walk]. On by default.[br]

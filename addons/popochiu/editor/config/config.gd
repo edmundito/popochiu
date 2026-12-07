@@ -62,14 +62,15 @@ const UI_PREFIXES = "popochiu/audio/ui_prefixes"
 
 # ---- Input ---------------------------------------------------------------------------------------
 # Walk the player-controlled character by direction (left stick), instead of only by clicking.
-const INPUT_DIRECT_WALK = "popochiu/input/direct_walk"
+const INPUT_DIRECT_WALK = "popochiu/input/direct_walk/enabled"
 # Snap the cursor to characters, hotspots or props the player walks up to with direct walk. Split
-# by type because which objects deserve snapping depends on the game's style.
-const INPUT_CURSOR_SNAP_CHARACTERS = "popochiu/input/cursor_snap/characters"
-const INPUT_CURSOR_SNAP_HOTSPOTS = "popochiu/input/cursor_snap/hotspots"
-const INPUT_CURSOR_SNAP_PROPS = "popochiu/input/cursor_snap/props"
+# by type because which objects deserve snapping depends on the game's style. Nested under direct
+# walk because snapping only happens during direct walks.
+const INPUT_CURSOR_SNAP_CHARACTERS = "popochiu/input/direct_walk/cursor_snap/characters"
+const INPUT_CURSOR_SNAP_HOTSPOTS = "popochiu/input/direct_walk/cursor_snap/hotspots"
+const INPUT_CURSOR_SNAP_PROPS = "popochiu/input/direct_walk/cursor_snap/props"
 # Room pixels from an object's walk-to point within which the cursor snaps to it.
-const INPUT_CURSOR_SNAP_RADIUS = "popochiu/input/cursor_snap/radius"
+const INPUT_CURSOR_SNAP_RADIUS = "popochiu/input/direct_walk/cursor_snap/radius"
 const JOYPAD_ENABLED = "popochiu/input/joypad/enabled"
 # Viewport widths per second the cursor travels at full right stick deflection.
 const JOYPAD_CURSOR_SPEED = "popochiu/input/joypad/cursor_speed"
